@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Community Helper</title>
+<style>
+  :root { --bg:#f3f8f4; --card:#ffffff; --ink:#1d2b24; --accent:#1f7a5a; --bad:#c0392b; --good:#1f7a5a; --line:#cfe0d6; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#14201b; --card:#1d2d26; --ink:#e8f1ec; --accent:#4cc9a0; --bad:#ff8a7a; --good:#4cc9a0; --line:#34493f; }
+  }
+  * { box-sizing: border-box; }
+  body { font-family: Georgia, serif; background: var(--bg); color: var(--ink); margin: 0; padding: 16px; max-width: 640px; margin-inline: auto; }
+  h1 { margin: 8px 0 4px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+  .tabs button, .btn { font: inherit; padding: 10px 14px; border: 2px solid var(--accent); background: var(--card); color: var(--ink); border-radius: 8px; cursor: pointer; }
+  .tabs button.on, .btn.primary { background: var(--accent); color: #fff; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  section { display: none; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  section.on { display: block; }
+  input, select { font: inherit; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); }
+  .msg { font-size: 1.15em; padding: 12px; border-left: 5px solid var(--accent); background: var(--bg); margin: 10px 0; }
+  .good { color: var(--good); } .bad { color: var(--bad); }
+  li { margin: 6px 0; }
+  .big button { font-size: 1.3em; padding: 14px 20px; }
+</style>
+</head>
+<body>
+<h1>Community Helper</h1>
+<p>Four small tools that solve real problems around us.</p>
+
+<div class="tabs" id="tabs">
+  <button data-t="scam" class="on">Spot the Scam</button>
+  <button data-t="bin">Which Bin?</button>
+  <button data-t="water">Water Saver</button>
+  <button data-t="med">Medicine Reminder</button>
+</div>
+
+<!-- 1. SPOT THE SCAM -->
+<section id="scam" class="on">
+  <h2>Spot the Scam</h2>
+  <div class="msg" id="qtext"></div>
+  <button class="btn" onclick="answer(true)">Scam</button>
+  <button class="btn" onclick="answer(false)">Safe</button>
+  <p id="qresult"></p>
+  <p id="qscore"></p>
+</section>
+
+<!-- 2. WHICH BIN -->
+<section id="bin">
+  <h2>Which Bin?</h2>
+  <p>Type an item, like "banana peel" or "battery".</p>
+  <input id="item" placeholder="Item name">
+  <button class="btn primary" onclick="findBin()">Check</button>
+  <p id="binresult" class="msg"></p>
+</section>
+
+<!-- 3. WATER SAVER -->
+<section id="water">
+  <h2>Water Saver</h2>
+  <p>How many times a day does your family do each thing?</p>
+  <p>Showers (about 100 L each): <input type="number" id="w1" min="0" value="0" style="width:70px"></p>
+  <p>Bucket baths (about 20 L each): <input type="number" id="w2" min="0" value="0" style="width:70px"></p>
+  <p>Brushing with tap running (about 6 L each): <input type="number" id="w3" min="0" value="0" style="width:70px"></p>
+  <button class="btn primary" onclick="calcWater()">Calculate</button>
+  <p id="waterresult" class="msg"></p>
+</section>
+
+<!-- 4. MEDICINE REMINDER -->
+<section id="med" class="big">
+  <h2>Medicine Reminder</h2>
+  <p>Add a medicine and its time. Keep this page open to get reminders.</p>
+  <input id="mname" placeholder="Medicine name">
+  <input id="mtime" type="time">
+  <button class="btn primary" onclick="addMed()">Add</button>
+  <ul id="medlist"></ul>
+  <p id="alert" class="msg bad" style="display:none"></p>
+</section>
+
+<script>
+// ---------- Tabs ----------
+document.querySelectorAll("#tabs button").forEach(function (b) {
+  b.onclick = function () {
+    document.querySelectorAll("#tabs button, section").forEach(function (e) { e.classList.remove("on"); });
+    b.classList.add("on");
+    document.getElementById(b.dataset.t).classList.add("on");
+  };
+});
+
+// ---------- 1. Spot the Scam ----------
+// TODO for you: add 5 more questions from real messages your family got!
+const questions = [
+  { text: "Your bank account is blocked! Share your OTP to reopen it.", scam: true, why: "Banks never ask for your OTP." },
+  { text: "Your order #4521 has been shipped. Track it in the app.", scam: false, why: "A normal update. No money or OTP is asked." },
+  { text: "You won Rs 10 lakh! Click here to claim.", scam: true, why: "You cannot win a contest you never entered." },
+  { text: "Send Rs 1 to this UPI ID to receive your refund of Rs 5000.", scam: true, why: "To receive money you never need to send money or approve a request." }
+];
+let cur = 0, score = 0;
+function showQ() { document.getElementById("qtext").innerText = questions[cur].text; }
+function answer(choice) {
+  if (cur >= questions.length) return;
+  const q = questions[cur];
+  const r = document.getElementById("qresult");
+  if (choice === q.scam) { score++; r.className = "good"; r.innerText = "Correct! " + q.why; }
+  else { r.className = "bad"; r.innerText = "Oops! " + q.why; }
+  cur++;
+  if (cur < questions.length) showQ();
+  else document.getElementById("qtext").innerText = "All done!";
+  document.getElementById("qscore").innerText = "Score: " + score + " / " + questions.length;
+}
+showQ();
+
+// ---------- 2. Which Bin ----------
+const bins = {
+  "banana peel": "Wet waste (green bin)", "food": "Wet waste (green bin)", "vegetable": "Wet waste (green bin)",
+  "leaves": "Wet waste (green bin)", "tea": "Wet waste (green bin)",
+  "plastic bottle": "Dry waste (blue bin). Rinse it first.", "paper": "Dry waste (blue bin)",
+  "newspaper": "Dry waste (blue bin)", "cardboard": "Dry waste (blue bin)", "glass": "Dry waste (blue bin). Wrap it safely.",
+  "battery": "E-waste. Give it to an e-waste collection point.", "mobile": "E-waste. Give it to an e-waste collection point.",
+  "charger": "E-waste. Give it to an e-waste collection point.", "bulb": "E-waste. Give it to a collection point.",
+  "medicine": "Hazardous waste. Take it back to a pharmacy.", "sanitary pad": "Sanitary waste. Wrap it and use the red bin."
+};
+function findBin() {
+  const x = document.getElementById("item").value.toLowerCase().trim();
+  const out = document.getElementById("binresult");
+  if (!x) { out.innerText = "Type an item first."; return; }
+  for (const key in bins) {
+    if (x.includes(key) || key.includes(x)) { out.innerText = x + ": " + bins[key]; return; }
+  }
+  out.innerText = "I don't know this item yet. Ask your local waste office, then add it to the code!";
+}
+
+// ---------- 3. Water Saver ----------
+function calcWater() {
+  const showers = +document.getElementById("w1").value;
+  const buckets = +document.getElementById("w2").value;
+  const brush = +document.getElementById("w3").value;
+  const total = showers * 100 + buckets * 20 + brush * 6;
+  // Saving idea: swap showers for bucket baths, and brush with the tap closed (saves about 4 L each)
+  const saving = showers * (100 - 20) + brush * 4;
+  document.getElementById("waterresult").innerText =
+    "You use about " + total + " litres a day on these. If you use buckets instead of showers and close the tap while brushing, you could save about " +
+    saving + " litres a day, which is " + (saving * 30) + " litres a month!";
+}
+
+// ---------- 4. Medicine Reminder ----------
+let meds = [];
+function addMed() {
+  const n = document.getElementById("mname").value.trim();
+  const t = document.getElementById("mtime").value;
+  if (!n || !t) return;
+  meds.push({ name: n, time: t, doneToday: "" });
+  document.getElementById("mname").value = "";
+  drawMeds();
+}
+function drawMeds() {
+  document.getElementById("medlist").innerHTML = meds.map(function (m) {
+    return "<li>" + m.time + " - " + m.name.replace(/</g, "&lt;") + "</li>";
+  }).join("");
+}
+setInterval(function () {
+  const d = new Date();
+  const now = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  const day = d.toDateString();
+  meds.forEach(function (m) {
+    if (m.time === now && m.doneToday !== day) {
+      m.doneToday = day;
+      const a = document.getElementById("alert");
+      a.style.display = "block";
+      a.innerText = "Time to take: " + m.name;
+    }
+  });
+}, 10000);
+</script>
+</body>
+</html>
